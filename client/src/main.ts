@@ -129,29 +129,32 @@ app.innerHTML = `
   </div>
 
   <dialog id="new-file-dialog" class="new-file-dialog">
-    <form method="dialog" id="new-file-form">
+    <form id="new-file-form">
       <div class="dialog-title">Create a Markdown file</div>
 
       <label for="new-file-name">File name</label>
 
-      <input id="new-file-name"
-        class="form-control"
+      <input
         type="text"
+        class="form-control"
+        id="new-file-name"
         placeholder="notes.md"
-        required />
-
+        required
+      >
+      
       <p class="dialog-hint">
         Created inside the current workspace folder.
       </p>
 
       <div class="dialog-actions">
-        <button class="toolbar-button" value="cancel">
+        <button type="button" class="toolbar-button" id="create-file-cancel">
           Cancel
         </button>
 
         <button id="create-file-confirm"
           class="primary-button"
-          value="default">
+          value="default"
+          type="submit">
           Create file
         </button>
       </div>
@@ -206,6 +209,10 @@ const newFileDialog = requiredElement<HTMLDialogElement>(
   "#new-file-dialog"
 );
 
+const newFileForm = requiredElement<HTMLFormElement>(
+  "#new-file-form"
+)
+
 const newFileName = requiredElement<HTMLInputElement>(
   "#new-file-name"
 );
@@ -223,7 +230,7 @@ function showToast(message: string): void {
 
   toastTimer = window.setTimeout(() => {
     toastElement.classList.remove("visible");
-  }, 2600);
+  }, 10000);
 }
 
 // Save state
@@ -365,6 +372,13 @@ function showNewFileDialog(): void {
   newFileName.focus();
 }
 
+// Hide file dialog
+function hideNewFileDialog(): void {
+  newFileName.value = "";
+  newFileDialog.close();
+  newFileForm.reset();
+}
+
 // Create new document
 async function createNewFile(): Promise<void> {
   const rawName = newFileName.value.trim();
@@ -461,6 +475,11 @@ requiredElement("#create-file-confirm").addEventListener(
     event.preventDefault();
     void createNewFile();
   }
+);
+
+requiredElement("#create-file-cancel").addEventListener(
+  "click",
+  hideNewFileDialog
 );
 
 // Keyboard shortcuts
