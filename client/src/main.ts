@@ -490,12 +490,6 @@ window.addEventListener("beforeunload", event => {
   }
 });
 
-// Initial application load
-// await explorer.refresh("");
-
-// documentArea.hidden = true;
-
-// statusBar.update("");
 async function initializeApplication(): Promise<void> {
     await explorer.refresh("");
 
