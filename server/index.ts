@@ -1,0 +1,329 @@
+import express, {
+  type NextFunction,
+  type Request,
+  type Response
+} from "express";
+
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
+const projectRoot = path.resolve(currentDirectory, "..");
+
+const app = express();
+const port = Number(process.env.PORT ?? 3001);
+
+const workspaceRoot = path.resolve(
+  process.env.MD_WORKSPACE ??
+  path.join(projectRoot, "workspace")
+);
+
+const supportedExtensions = new Set([
+  ".md",
+  ".markdown",
+  ".mdx"
+]);
+
+const maximumFileSize = 5 * 1024 * 1024;
+
+type ApiError = Error & {
+  status?: number;
+};
+
+await fs.mkdir(workspaceRoot, { recursive: true });
+
+app.use(express.json({
+  limit: `${maximumFileSize}b`
+}));
+
+function createError(message: string, status: number): ApiError {
+  return Object.assign(new Error(message), { status });
+}
+
+function isPathInside(parent: string, candidate: string): boolean {
+  const relative = path.relative(parent, candidate);
+
+  return relative === "" ||
+    (!relative.startsWith("..") && !path.isAbsolute(relative));
+}
+
+function resolveWorkspacePath(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) {
+    throw createError("A workspace path is required.", 400);
+  }
+
+  if (path.isAbsolute(value) || value.includes("\0")) {
+    throw createError("Invalid workspace path.", 400);
+  }
+
+  const resolved = path.resolve(workspaceRoot, value);
+
+  if (!isPathInside(workspaceRoot, resolved)) {
+    throw createError("Path is outside the workspace.", 403);
+  }
+
+  const extension = path.extname(resolved).toLowerCase();
+
+  if (!supportedExtensions.has(extension)) {
+    throw createError("Unsupported file extension.", 400);
+  }
+
+  return resolved;
+}
+
+async function assertNoSymlinkEscape(
+  target: string,
+  targetMayNotExist = false
+): Promise<void> {
+  const probe = targetMayNotExist
+    ? path.dirname(target)
+    : target;
+
+  const [realRoot, realProbe] = await Promise.all([
+    fs.realpath(workspaceRoot),
+    fs.realpath(probe)
+  ]);
+
+  if (!isPathInside(realRoot, realProbe)) {
+    throw createError(
+      "Access outside the workspace is prohibited.",
+      403
+    );
+  }
+}
+
+function relativePath(absolutePath: string): string {
+  return path.relative(workspaceRoot, absolutePath)
+    .split(path.sep)
+    .join("/");
+}
+
+// Health check
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true });
+});
+
+// List workspace directory contents
+app.get("/api/files", async (req, res, next) => {
+  try {
+    const directoryPath =
+      typeof req.query.path === "string"
+        ? req.query.path
+        : "";
+
+    const directory = path.resolve(
+      workspaceRoot,
+      directoryPath || "."
+    );
+
+    if (!isPathInside(workspaceRoot, directory)) {
+      throw createError("Invalid directory.", 403);
+    }
+
+    await assertNoSymlinkEscape(directory);
+
+    const entries = await fs.readdir(directory, {
+      withFileTypes: true
+    });
+
+    const items = await Promise.all(
+      entries.map(async entry => {
+        if (
+          entry.name.startsWith(".") ||
+          entry.isSymbolicLink()
+        ) {
+          return null;
+        }
+
+        const absolute = path.join(directory, entry.name);
+        const relative = relativePath(absolute);
+
+        if (entry.isDirectory()) {
+          return {
+            name: entry.name,
+            path: relative,
+            type: "directory" as const
+          };
+        }
+
+        if (
+          !entry.isFile() ||
+          !supportedExtensions.has(
+            path.extname(entry.name).toLowerCase()
+          )
+        ) {
+          return null;
+        }
+
+        const stat = await fs.stat(absolute);
+
+        return {
+          name: entry.name,
+          path: relative,
+          type: "file" as const,
+          size: stat.size,
+          modified: stat.mtime.toISOString()
+        };
+      })
+    );
+
+    const visible = items.filter(
+      (item): item is NonNullable<typeof item> =>
+        item !== null
+    );
+
+    visible.sort((a, b) => {
+      if (a.type !== b.type) {
+        return a.type === "directory" ? -1 : 1;
+      }
+
+      return a.name.localeCompare(b.name);
+    });
+
+    res.json({
+      path: directoryPath,
+      items: visible
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Read a Markdown file
+app.get("/api/file", async (req, res, next) => {
+  try {
+    const target = resolveWorkspacePath(req.query.path);
+
+    await assertNoSymlinkEscape(target);
+
+    const stat = await fs.stat(target);
+
+    if (!stat.isFile()) {
+      throw createError("Not a file.", 400);
+    }
+
+    if (stat.size > maximumFileSize) {
+      throw createError("File exceeds the 5 MB limit.", 413);
+    }
+
+    const content = await fs.readFile(target, "utf8");
+
+    res.json({
+      path: relativePath(target),
+      content,
+      modified: stat.mtime.toISOString()
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Save an existing file
+app.put("/api/file", async (req, res, next) => {
+  try {
+    const { path: filePath, content } = req.body;
+
+    if (typeof content !== "string") {
+      throw createError("Content must be text.", 400);
+    }
+
+    if (Buffer.byteLength(content, "utf8") > maximumFileSize) {
+      throw createError("File exceeds the 5 MB limit.", 413);
+    }
+
+    const target = resolveWorkspacePath(filePath);
+
+    await assertNoSymlinkEscape(target, true);
+
+    const existing = await fs.lstat(target).catch(error => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    });
+
+    if (existing?.isSymbolicLink()) {
+      throw createError("Cannot edit symbolic links.", 403);
+    }
+
+    if (existing && !existing.isFile()) {
+      throw createError("Target is not a regular file.", 400);
+    }
+
+    await fs.writeFile(target, content, "utf8");
+
+    res.json({
+      ok: true,
+      path: relativePath(target)
+    });
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Create a new Markdown file
+app.post("/api/file", async (req, res, next) => {
+  try {
+    const { path: filePath, content } = req.body;
+
+    if (typeof content !== "string") {
+      throw createError("Content must be text.", 400);
+    }
+
+    if (Buffer.byteLength(content, "utf8") > maximumFileSize) {
+      throw createError("File exceeds the 5 MB limit.", 413);
+    }
+
+    const target = resolveWorkspacePath(filePath);
+
+    await assertNoSymlinkEscape(target, true);
+
+    await fs.writeFile(target, content, {
+      encoding: "utf8",
+      flag: "wx"
+    });
+
+    res.status(201).json({
+      ok: true,
+      path: relativePath(target)
+    });
+
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      next(createError("File already exists.", 409));
+      return;
+    }
+
+    next(error);
+  }
+});
+
+// Serve production frontend
+app.use(express.static(path.join(projectRoot, "dist")));
+
+app.get("*", (_req, res) => {
+  res.sendFile(path.join(projectRoot, "dist", "index.html"));
+});
+
+// Centralized error handling
+app.use((
+  error: ApiError,
+  _req: Request,
+  res: Response,
+  _next: NextFunction
+) => {
+  console.error(error);
+
+  res.status(error.status ?? 500).json({
+    error: error.status
+      ? error.message
+      : "Unexpected server error."
+  });
+});
+
+app.listen(port, "127.0.0.1", () => {
+  console.log(`Markdown Workspace: http://127.0.0.1:${port}`);
+  console.log(`Workspace: ${workspaceRoot}`);
+});
