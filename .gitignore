@@ -3,3 +3,5 @@ dist/
 server-dist/
 .env
 .DS_Store
+tmp/
+workspace/
