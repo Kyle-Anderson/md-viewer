@@ -20,8 +20,7 @@ async function request<T>(
     }
   });
 
-  const payload = await response.json().catch(() => ({}))
-    as T & ApiErrorPayload;
+  const payload = await response.json().catch(() => ({})) as T & ApiErrorPayload;
 
   if (!response.ok) {
     throw new Error(

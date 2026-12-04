@@ -491,9 +491,20 @@ window.addEventListener("beforeunload", event => {
 });
 
 // Initial application load
-await explorer.refresh("");
+// await explorer.refresh("");
 
-documentArea.hidden = true;
+// documentArea.hidden = true;
 
-statusBar.update("");
+// statusBar.update("");
+async function initializeApplication(): Promise<void> {
+    await explorer.refresh("");
+
+    documentArea.hidden = true;
+    statusBar.update("");
+}
+
+initializeApplication().catch(error => {
+    console.error("Application initialization failed:", error);
+});
+
 updateSaveState();
