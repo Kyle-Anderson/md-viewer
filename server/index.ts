@@ -8,6 +8,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { selectDirectory } from "./services/workspaceDirectorySelector.js";
+
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(currentDirectory, "..");
 
@@ -102,6 +104,17 @@ function relativePath(absolutePath: string): string {
 // Health check
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
+});
+
+// Open the operating-system directory picker
+app.post("/api/select-directory", async (_req, res, next) => {
+  try {
+    const result = await selectDirectory();
+    res.json(result);
+
+  } catch (error) {
+    next(error);
+  }
 });
 
 // List workspace directory contents
