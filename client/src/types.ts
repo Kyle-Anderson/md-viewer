@@ -16,3 +16,19 @@ export interface MarkdownDocument {
   content: string;
   modified: string;
 }
+
+export interface WorkspaceInfo {
+  name: string;
+  path: string;
+}
+
+// Path can only be null if the user cancels
+export type DirectorySelectionResult =
+  | {
+      cancelled: false;
+      path: string;
+    }
+  | {
+      cancelled: true;
+      path: null;
+    };
