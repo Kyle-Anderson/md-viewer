@@ -1,7 +1,6 @@
+import { Appearance } from "./themes/types";
 
 const STORAGE_KEY = "markdown-workspace-theme";
-
-type Theme = "light" | "dark";
 
 export function createThemeManager(
   root: HTMLElement,
@@ -13,7 +12,7 @@ export function createThemeManager(
 
   let manualTheme = readStoredTheme();
 
-  function readStoredTheme(): Theme | null {
+  function readStoredTheme(): Appearance | null {
     const stored = localStorage.getItem(STORAGE_KEY);
 
     return stored === "light" || stored === "dark"
@@ -21,7 +20,7 @@ export function createThemeManager(
       : null;
   }
 
-  function currentTheme(): Theme {
+  function currentTheme(): Appearance {
     return manualTheme ??
       (systemPreference.matches ? "dark" : "light");
   }
