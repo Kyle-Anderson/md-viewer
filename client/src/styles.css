@@ -611,6 +611,25 @@ button {
   color: var(--fg-subtle);
 }
 
+  .workspace-selector {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.workspace-selector-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fgColor-accent, #0969da);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.workspace-selector-link:hover {
+  text-decoration: underline;
+}
+
 /* Responsive layout */
 
 @media (max-width: 850px) {

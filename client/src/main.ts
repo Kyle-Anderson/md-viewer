@@ -43,15 +43,25 @@ app.innerHTML = `
       <aside class="sidebar">
         <div class="sidebar-heading">
           <span>EXPLORER</span>
-          <button id="new-file" class="small-icon-button"
-            type="button" title="New Markdown file">+</button>
+
+          <div class="sidebar-actions">
+            <button id="new-file" class="small-icon-button"
+              type="button" title="New Markdown file">+</button>
+          </div>
+        </div>
+
+        <div class="workspace-selector">
+          <button id="open-workspace" class="workspace-selector-link"
+            type="button">
+            Select workspace
+          </button>
         </div>
 
         <div id="file-explorer" class="file-explorer"></div>
 
         <div class="sidebar-footer">
           <span class="workspace-dot"></span>
-          <span>SCM workspace</span>
+          <span id="workspace-name">Loading workspace...</span>
         </div>
       </aside>
 
@@ -198,6 +208,7 @@ const statusBar = createStatusBar(
 let currentFilePath: string | null = null;
 let isDirty = false;
 let suppressEditorChanges = false;
+let currentWorkspaceName = "";
 
 const saveIndicator = requiredElement("#save-indicator");
 const saveButton = requiredElement<HTMLButtonElement>("#save-file");
@@ -216,6 +227,10 @@ const newFileForm = requiredElement<HTMLFormElement>(
 const newFileName = requiredElement<HTMLInputElement>(
   "#new-file-name"
 );
+
+const workspaceName = requiredElement("#workspace-name");
+
+const openWorkspaceButton = requiredElement<HTMLButtonElement>("#open-workspace");
 
 const toastElement = requiredElement("#toast");
 
@@ -321,6 +336,67 @@ async function openFile(filePath: string): Promise<void> {
   }
 }
 
+// Select and activate a different workspace
+async function openWorkspace(): Promise<void> {
+  try {
+    const selection = await api.selectDirectory();
+
+    if (selection.cancelled) {
+      return;
+    }
+
+    // Protect the current document from accidental data loss.
+    if (
+      isDirty &&
+      !window.confirm(
+        "You have unsaved changes. Discard them and switch workspaces?"
+      )
+    ) {
+      return;
+    }
+
+    // Activate the selected workspace.
+    const workspace = await api.activateWorkspace(selection.path);
+
+    // Update the UI only after successful activation.
+    updateWorkspaceDisplay(workspace.name);
+
+    currentFilePath = null;
+    isDirty = false;
+
+    suppressEditorChanges = true;
+
+    try {
+      editor.setValue("");
+    } finally {
+      suppressEditorChanges = false;
+    }
+
+    preview.render("");
+    statusBar.update("");
+
+    breadcrumb.textContent = "No file selected";
+
+    requiredElement("#editor-language").textContent = "Markdown";
+
+    documentArea.hidden = true;
+    welcome.hidden = false;
+
+    updateSaveState();
+
+    await explorer.refresh("");
+
+    showToast(`Workspace opened: ${workspace.name}`);
+
+  } catch (error) {
+    showToast(
+      error instanceof Error
+        ? error.message
+        : "Unable to open workspace."
+    );
+  }
+}
+
 // Save current document
 async function saveCurrentFile(): Promise<void> {
   if (!currentFilePath || !isDirty) return;
@@ -348,6 +424,12 @@ async function saveCurrentFile(): Promise<void> {
         : "Unable to save file."
     );
   }
+}
+
+function updateWorkspaceDisplay(name: string): void {
+  currentWorkspaceName = name;
+  workspaceName.textContent = name;
+  workspaceName.title = name;
 }
 
 // Change editor/preview layout
@@ -434,6 +516,11 @@ async function createNewFile(): Promise<void> {
 }
 
 // UI event wiring
+requiredElement("#open-workspace").addEventListener(
+  "click",
+  () => void openWorkspace()
+);
+
 requiredElement("#save-file").addEventListener(
   "click",
   () => void saveCurrentFile()
@@ -510,10 +597,14 @@ window.addEventListener("beforeunload", event => {
 });
 
 async function initializeApplication(): Promise<void> {
-    await explorer.refresh("");
+  const workspace = await api.getWorkspace();
 
-    documentArea.hidden = true;
-    statusBar.update("");
+  updateWorkspaceDisplay(workspace.name);
+
+  await explorer.refresh("");
+
+  documentArea.hidden = true;
+  statusBar.update("");
 }
 
 initializeApplication().catch(error => {
