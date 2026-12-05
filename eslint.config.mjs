@@ -10,7 +10,7 @@ export default defineConfig([
   {
     files: ['**/*.{js,ts}'],
     extends: [js.configs.recommended, tseslint.configs.recommended],
-    ignores: ["node_modules/**", "dist/**"]
+    ignores: ["node_modules/**", "dist/**","server-dist/**"]
   },
   globalIgnores(["**/*.cjs", "**/*.mjs"])
 ]);
