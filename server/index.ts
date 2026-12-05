@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { selectDirectory } from "./services/workspaceDirectorySelector.js";
+import { WorkspaceManager } from "./services/workspaceManager.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(currentDirectory, "..");
@@ -16,9 +17,17 @@ const projectRoot = path.resolve(currentDirectory, "..");
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
 
+const initialWorkspace = path.resolve(
+    process.env.MD_WORKSPACE ??
+    path.join(projectRoot, "workspace")
+);
+
+const workspaceManager = await WorkspaceManager.create(
+    initialWorkspace
+);
+
 const workspaceRoot = path.resolve(
-  process.env.MD_WORKSPACE ??
-  path.join(projectRoot, "workspace")
+  workspaceManager.getRoot()
 );
 
 const supportedExtensions = new Set([
@@ -32,8 +41,6 @@ const maximumFileSize = 5 * 1024 * 1024;
 type ApiError = Error & {
   status?: number;
 };
-
-await fs.mkdir(workspaceRoot, { recursive: true });
 
 app.use(express.json({
   limit: `${maximumFileSize}b`
