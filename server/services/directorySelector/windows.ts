@@ -13,6 +13,11 @@ import {
     DirectorySelectorError
 } from "./types.js";
 
+
+/**
+ * Opens the native Windows folder-selection dialog.
+ * Validated only on a x64 based machine, YMMV
+ */
 export async function selectWindowsDirectory(): Promise<string> {
     const scriptPath = path.join(
         process.cwd(),

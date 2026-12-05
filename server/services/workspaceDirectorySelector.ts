@@ -1,5 +1,3 @@
-import path from "node:path";
-
 import {
     DirectorySelectionResult,
     DirectorySelectorError,
@@ -16,64 +14,6 @@ import {
 import { selectWindowsDirectory } from "./directorySelector/windows.js"
 
 const cancellationToken = CANCELLATION_TOKEN;
-
-/**
- * Opens the native Windows folder-selection dialog.
- * Validated only on a x64 based machine, YMMV
- */
-// async function selectWindowsDirectory(): Promise<string> {
-//     const script = `
-// Add-Type -AssemblyName System.Windows.Forms
-
-// $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
-// $dialog.Description = "Select a workspace folder"
-// $dialog.ShowNewFolderButton = $true
-
-// $result = $dialog.ShowDialog()
-
-// if ($result -eq [System.Windows.Forms.DialogResult]::OK) {
-//     [Console]::Write($dialog.SelectedPath)
-// }
-// else {
-//     [Console]::Write("${cancellationToken}")
-// }
-
-// $dialog.Dispose()
-// `;
-
-//     const powershellExecutable = path.join(
-//         process.env.SystemRoot ?? "C:\\Windows",
-//         "System32",
-//         "WindowsPowerShell",
-//         "v1.0",
-//         "powershell.exe"
-//     );
-//     try {
-//         const output = await runSystemCommandAndCaptureOutput(
-//             powershellExecutable,
-//             [
-//                 "-NoProfile",
-//                 "-STA",
-//                 "-Command",
-//                 script
-//             ]
-//         );
-
-//         return removeTrailingNewline(output);
-
-//     } catch (error) {
-//         if (getErrorCode(error) === "ENOENT") {
-//             throw new DirectorySelectorError(
-//                 `Windows PowerShell executable was not found at: ${powershellExecutable}`,
-//                 503
-//             );
-//         }
-
-//         throw new DirectorySelectorError(
-//             `Unable to open the Windows folder picker: ${getErrorMessage(error)}`
-//         );
-//     }
-// }
 
 /**
  * Opens the native macOS folder-selection dialog.
