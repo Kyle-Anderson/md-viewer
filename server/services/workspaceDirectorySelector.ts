@@ -4,55 +4,11 @@ import {
     CANCELLATION_TOKEN
 } from "./directorySelector/types.js";
 
-import {
-    getErrorCode,
-    getErrorMessage,
-    removeTrailingNewline,
-    runSystemCommandAndCaptureOutput
-} from "./directorySelector/systemCommandRunner.js";
-
 import { selectWindowsDirectory } from "./directorySelector/windows.js"
 import { selectMacDirectory } from "./directorySelector/macOs.js";
+import { selectLinuxDirectory } from "./directorySelector/debianLinux.js"
 
 const cancellationToken = CANCELLATION_TOKEN;
-
-/**
- * Opens the GTK folder-selection dialog used on supported Debian systems.
- * Currently not validated, requires downloading zenity on a debian based linux distro
- */
-async function selectLinuxDirectory(): Promise<string> {
-    try {
-        const output = await runSystemCommandAndCaptureOutput(
-            "zenity",
-            [
-                "--file-selection",
-                "--directory",
-                "--title=Select a workspace folder"
-            ]
-        );
-
-        return removeTrailingNewline(output);
-
-    } catch (error) {
-        const code = getErrorCode(error);
-
-        if (code === 1) {
-            // Zenity uses exit code 1 when the dialog is cancelled.
-            return cancellationToken;
-        }
-
-        if (code === "ENOENT") {
-            throw new DirectorySelectorError(
-                "The Linux folder picker 'zenity' is not installed. Install it using: sudo apt install zenity",
-                503
-            );
-        }
-
-        throw new DirectorySelectorError(
-            `Unable to open the Linux folder picker: ${getErrorMessage(error)}`
-        );
-    }
-}
 
 /**
  * Opens the appropriate native folder picker for the current platform.
