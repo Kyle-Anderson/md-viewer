@@ -2,11 +2,11 @@ import {
     DirectorySelectionResult,
     DirectorySelectorError,
     CANCELLATION_TOKEN
-} from "./directorySelector/types.js";
+} from "./types.js";
 
-import { selectWindowsDirectory } from "./directorySelector/windows.js"
-import { selectMacDirectory } from "./directorySelector/macOs.js";
-import { selectLinuxDirectory } from "./directorySelector/debianLinux.js"
+import { selectWindowsDirectory } from "./windows.js"
+import { selectMacDirectory } from "./macOs.js";
+import { selectLinuxDirectory } from "./debianLinux.js"
 
 const cancellationToken = CANCELLATION_TOKEN;
 

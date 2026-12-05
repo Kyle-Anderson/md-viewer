@@ -8,7 +8,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { selectDirectory } from "./services/workspaceDirectorySelector.js";
+import { selectDirectory } from "./services/directorySelector/index.js";
 import { WorkspaceManager } from "./services/workspaceManager.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
