@@ -326,6 +326,25 @@ app.post("/api/file", async (req, res, next) => {
 // Serve production frontend
 app.use(express.static(path.join(projectRoot, "dist")));
 
+// Get information about the active workspace
+app.get("/api/workspace", (_req, res) => {
+  res.json(workspaceManager.getInfo());
+});
+
+// Activate a different workspace
+app.post("/api/workspace/activate", async (req, res, next) => {
+  try {
+    const workspace = await workspaceManager.activate(
+      req.body?.path
+    );
+
+    res.json(workspace);
+
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.get("*", (_req, res) => {
   res.sendFile(path.join(projectRoot, "dist", "index.html"));
 });
