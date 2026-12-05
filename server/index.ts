@@ -54,7 +54,7 @@ function isPathInside(parent: string, candidate: string): boolean {
     (!relative.startsWith("..") && !path.isAbsolute(relative));
 }
 
-function resolveWorkspacePath(value: unknown): string {
+function resolveWorkspacePath(value: unknown, workspaceRoot: string): string {
   if (typeof value !== "string" || !value.trim()) {
     throw createError("A workspace path is required.", 400);
   }
@@ -62,8 +62,6 @@ function resolveWorkspacePath(value: unknown): string {
   if (path.isAbsolute(value) || value.includes("\0")) {
     throw createError("Invalid workspace path.", 400);
   }
-
-  const workspaceRoot = workspaceManager.getRoot();
 
   const resolved = path.resolve(workspaceRoot, value);
 
@@ -82,6 +80,7 @@ function resolveWorkspacePath(value: unknown): string {
 
 async function assertNoSymlinkEscape(
   target: string,
+  workspaceRoot: string,
   targetMayNotExist = false
 ): Promise<void> {
   const probe = targetMayNotExist
@@ -89,7 +88,7 @@ async function assertNoSymlinkEscape(
     : target;
 
   const [realRoot, realProbe] = await Promise.all([
-    fs.realpath(workspaceManager.getRoot()),
+    fs.realpath(workspaceRoot),
     fs.realpath(probe)
   ]);
 
@@ -101,8 +100,8 @@ async function assertNoSymlinkEscape(
   }
 }
 
-function relativePath(absolutePath: string): string {
-  return path.relative(workspaceManager.getRoot(), absolutePath)
+function relativePath(absolutePath: string, workspaceRoot: string): string {
+  return path.relative(workspaceRoot, absolutePath)
     .split(path.sep)
     .join("/");
 }
@@ -142,7 +141,7 @@ app.get("/api/files", async (req, res, next) => {
       throw createError("Invalid directory.", 403);
     }
 
-    await assertNoSymlinkEscape(directory);
+    await assertNoSymlinkEscape(directory, workspaceRoot);
 
     const entries = await fs.readdir(directory, {
       withFileTypes: true
@@ -158,7 +157,7 @@ app.get("/api/files", async (req, res, next) => {
         }
 
         const absolute = path.join(directory, entry.name);
-        const relative = relativePath(absolute);
+        const relative = relativePath(absolute, workspaceRoot);
 
         if (entry.isDirectory()) {
           return {
@@ -215,9 +214,10 @@ app.get("/api/files", async (req, res, next) => {
 // Read a Markdown file
 app.get("/api/file", async (req, res, next) => {
   try {
-    const target = resolveWorkspacePath(req.query.path);
+    const workspaceRoot = workspaceManager.getRoot();
+    const target = resolveWorkspacePath(req.query.path, workspaceRoot);
 
-    await assertNoSymlinkEscape(target);
+    await assertNoSymlinkEscape(target, workspaceRoot);
 
     const stat = await fs.stat(target);
 
@@ -232,7 +232,7 @@ app.get("/api/file", async (req, res, next) => {
     const content = await fs.readFile(target, "utf8");
 
     res.json({
-      path: relativePath(target),
+      path: relativePath(target, workspaceRoot),
       content,
       modified: stat.mtime.toISOString()
     });
@@ -246,6 +246,7 @@ app.get("/api/file", async (req, res, next) => {
 app.put("/api/file", async (req, res, next) => {
   try {
     const { path: filePath, content } = req.body;
+    const workspaceRoot = workspaceManager.getRoot();
 
     if (typeof content !== "string") {
       throw createError("Content must be text.", 400);
@@ -255,9 +256,9 @@ app.put("/api/file", async (req, res, next) => {
       throw createError("File exceeds the 5 MB limit.", 413);
     }
 
-    const target = resolveWorkspacePath(filePath);
+    const target = resolveWorkspacePath(filePath, workspaceRoot);
 
-    await assertNoSymlinkEscape(target, true);
+    await assertNoSymlinkEscape(target, workspaceRoot, true);
 
     const existing = await fs.lstat(target).catch(error => {
       if (error.code === "ENOENT") return null;
@@ -276,7 +277,7 @@ app.put("/api/file", async (req, res, next) => {
 
     res.json({
       ok: true,
-      path: relativePath(target)
+      path: relativePath(target, workspaceRoot)
     });
 
   } catch (error) {
@@ -288,6 +289,7 @@ app.put("/api/file", async (req, res, next) => {
 app.post("/api/file", async (req, res, next) => {
   try {
     const { path: filePath, content } = req.body;
+    const workspaceRoot = workspaceManager.getRoot();
 
     if (typeof content !== "string") {
       throw createError("Content must be text.", 400);
@@ -297,9 +299,9 @@ app.post("/api/file", async (req, res, next) => {
       throw createError("File exceeds the 5 MB limit.", 413);
     }
 
-    const target = resolveWorkspacePath(filePath);
+    const target = resolveWorkspacePath(filePath, workspaceRoot);
 
-    await assertNoSymlinkEscape(target, true);
+    await assertNoSymlinkEscape(target, workspaceRoot, true);
 
     await fs.writeFile(target, content, {
       encoding: "utf8",
@@ -308,7 +310,7 @@ app.post("/api/file", async (req, res, next) => {
 
     res.status(201).json({
       ok: true,
-      path: relativePath(target)
+      path: relativePath(target, workspaceRoot)
     });
 
   } catch (error) {
