@@ -78,6 +78,7 @@ function getErrorMessage(error: unknown): string {
 
 /**
  * Opens the native Windows folder-selection dialog.
+ * Validated only on a x64 based machine, YMMV
  */
 async function selectWindowsDirectory(): Promise<string> {
     const script = `
@@ -135,6 +136,7 @@ $dialog.Dispose()
 
 /**
  * Opens the native macOS folder-selection dialog.
+ * Currently not validated on a live mac OS machine/hardware
  */
 async function selectMacDirectory(): Promise<string> {
     const script = `
