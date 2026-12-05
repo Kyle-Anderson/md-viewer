@@ -9,172 +9,6 @@ import { createThemeManager } from "./modules/themeManager";
 import { createWorkspaceApi } from "./modules/workspaceApi";
 import { createStatusBar } from "./modules/statusBar";
 
-const app = document.querySelector<HTMLDivElement>("#app");
-
-if (!app) {
-  throw new Error("Application root was not found.");
-}
-
-// Application shell
-app.innerHTML = `
-  <div class="app-shell">
-
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark">M</div>
-        <span>Markdown Workspace</span>
-        <span class="repo-label">Local</span>
-      </div>
-
-      <div class="topbar-actions">
-        <span id="save-indicator" class="save-indicator">
-          All changes saved
-        </span>
-
-        <button id="theme-toggle" class="icon-button"
-          type="button" aria-label="Toggle theme">
-          <span>◐</span>
-        </button>
-      </div>
-    </header>
-
-    <main class="workspace">
-
-      <aside class="sidebar">
-        <div class="sidebar-heading">
-          <span>EXPLORER</span>
-
-          <div class="sidebar-actions">
-            <button id="new-file" class="small-icon-button"
-              type="button" title="New Markdown file">+</button>
-          </div>
-        </div>
-
-        <div class="workspace-selector">
-          <button id="open-workspace" class="workspace-selector-link"
-            type="button">
-            Select workspace
-          </button>
-        </div>
-
-        <div id="file-explorer" class="file-explorer"></div>
-
-        <div class="sidebar-footer">
-          <span class="workspace-dot"></span>
-          <span id="workspace-name">Loading workspace...</span>
-        </div>
-      </aside>
-
-      <section class="main-panel">
-
-        <div class="file-toolbar">
-          <div id="breadcrumb" class="breadcrumb">
-            No file selected
-          </div>
-
-          <div class="toolbar-actions">
-            <button id="view-edit" class="toolbar-button">
-              Edit
-            </button>
-
-            <button id="view-split" class="toolbar-button selected">
-              Split
-            </button>
-
-            <button id="view-preview" class="toolbar-button">
-              Preview
-            </button>
-
-            <span class="toolbar-divider"></span>
-
-            <button id="save-file" class="primary-button" disabled>
-              Save
-            </button>
-          </div>
-        </div>
-
-        <div id="document-area" class="document-area">
-
-          <section id="editor-pane" class="editor-pane">
-            <div class="pane-heading">
-              <span>EDITOR</span>
-              <span id="editor-language">Markdown</span>
-            </div>
-
-            <div id="editor-host" class="editor-host"></div>
-          </section>
-
-          <div class="pane-resizer"></div>
-
-          <section id="preview-pane" class="preview-pane">
-            <div class="pane-heading">
-              <span>PREVIEW</span>
-              <span>Rendered Markdown</span>
-            </div>
-
-            <article id="markdown-preview"
-              class="markdown-body"></article>
-          </section>
-
-        </div>
-
-        <div id="welcome" class="welcome-state">
-          <div class="welcome-icon">M</div>
-          <h1>Your Markdown workspace</h1>
-
-          <p>
-            Open a Markdown file from the explorer,
-            or create one to get started.
-          </p>
-
-          <button id="welcome-new-file" class="primary-button">
-            Create a file
-          </button>
-        </div>
-
-        <footer id="status-bar" class="status-bar"></footer>
-
-      </section>
-    </main>
-  </div>
-
-  <dialog id="new-file-dialog" class="new-file-dialog">
-    <form id="new-file-form">
-      <div class="dialog-title">Create a Markdown file</div>
-
-      <label for="new-file-name">File name</label>
-
-      <input
-        type="text"
-        class="form-control"
-        id="new-file-name"
-        placeholder="notes.md"
-        required
-      >
-      
-      <p class="dialog-hint">
-        Created inside the current workspace folder.
-      </p>
-
-      <div class="dialog-actions">
-        <button type="button" class="toolbar-button" id="create-file-cancel">
-          Cancel
-        </button>
-
-        <button id="create-file-confirm"
-          class="primary-button"
-          value="default"
-          type="submit">
-          Create file
-        </button>
-      </div>
-    </form>
-  </dialog>
-
-  <div id="toast" class="toast" role="status"
-    aria-live="polite"></div>
-`;
-
 // DOM access helper
 function requiredElement<T extends HTMLElement>(
   selector: string
@@ -208,7 +42,9 @@ const statusBar = createStatusBar(
 let currentFilePath: string | null = null;
 let isDirty = false;
 let suppressEditorChanges = false;
-let currentWorkspaceName = "";
+// Used to load workspace and display it's name in the sidebar footer, eslint currently flagging
+// even though this var is necessary
+let currentWorkspaceName = ""; // eslint-disable-line no-unused-vars
 
 const saveIndicator = requiredElement("#save-indicator");
 const saveButton = requiredElement<HTMLButtonElement>("#save-file");
@@ -229,8 +65,6 @@ const newFileName = requiredElement<HTMLInputElement>(
 );
 
 const workspaceName = requiredElement("#workspace-name");
-
-const openWorkspaceButton = requiredElement<HTMLButtonElement>("#open-workspace");
 
 const toastElement = requiredElement("#toast");
 
