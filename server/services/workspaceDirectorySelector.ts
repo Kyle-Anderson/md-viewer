@@ -12,48 +12,9 @@ import {
 } from "./directorySelector/systemCommandRunner.js";
 
 import { selectWindowsDirectory } from "./directorySelector/windows.js"
+import { selectMacDirectory } from "./directorySelector/macOs.js";
 
 const cancellationToken = CANCELLATION_TOKEN;
-
-/**
- * Opens the native macOS folder-selection dialog.
- * Currently not validated on a live mac OS machine/hardware
- */
-async function selectMacDirectory(): Promise<string> {
-    const script = `
-try
-    set selectedFolder to choose folder with prompt "Select a workspace folder"
-    return POSIX path of selectedFolder
-on error errorMessage number errorNumber
-    if errorNumber is -128 then
-        return "${cancellationToken}"
-    end if
-
-    error errorMessage number errorNumber
-end try
-`;
-
-    try {
-        const output = await runSystemCommandAndCaptureOutput(
-            "osascript",
-            ["-e", script]
-        );
-
-        return removeTrailingNewline(output);
-
-    } catch (error) {
-        if (getErrorCode(error) === "ENOENT") {
-            throw new DirectorySelectorError(
-                "The macOS folder picker (osascript) could not be found.",
-                503
-            );
-        }
-
-        throw new DirectorySelectorError(
-            `Unable to open the macOS folder picker: ${getErrorMessage(error)}`
-        );
-    }
-}
 
 /**
  * Opens the GTK folder-selection dialog used on supported Debian systems.
