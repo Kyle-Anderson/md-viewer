@@ -26,9 +26,6 @@ const workspaceManager = await WorkspaceManager.create(
     initialWorkspace
 );
 
-const workspaceRoot = path.resolve(
-  workspaceManager.getRoot()
-);
 
 const supportedExtensions = new Set([
   ".md",
@@ -66,6 +63,8 @@ function resolveWorkspacePath(value: unknown): string {
     throw createError("Invalid workspace path.", 400);
   }
 
+  const workspaceRoot = workspaceManager.getRoot();
+
   const resolved = path.resolve(workspaceRoot, value);
 
   if (!isPathInside(workspaceRoot, resolved)) {
@@ -90,7 +89,7 @@ async function assertNoSymlinkEscape(
     : target;
 
   const [realRoot, realProbe] = await Promise.all([
-    fs.realpath(workspaceRoot),
+    fs.realpath(workspaceManager.getRoot()),
     fs.realpath(probe)
   ]);
 
@@ -103,7 +102,7 @@ async function assertNoSymlinkEscape(
 }
 
 function relativePath(absolutePath: string): string {
-  return path.relative(workspaceRoot, absolutePath)
+  return path.relative(workspaceManager.getRoot(), absolutePath)
     .split(path.sep)
     .join("/");
 }
@@ -131,6 +130,8 @@ app.get("/api/files", async (req, res, next) => {
       typeof req.query.path === "string"
         ? req.query.path
         : "";
+
+    const workspaceRoot = workspaceManager.getRoot();
 
     const directory = path.resolve(
       workspaceRoot,
@@ -345,5 +346,5 @@ app.use((
 
 app.listen(port, "127.0.0.1", () => {
   console.log(`Markdown Workspace: http://127.0.0.1:${port}`);
-  console.log(`Workspace: ${workspaceRoot}`);
+  console.log(`Workspace: ${workspaceManager.getRoot()}`);
 });
