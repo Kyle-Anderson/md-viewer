@@ -1,80 +1,19 @@
-import { execFile } from "node:child_process";
 import path from "node:path";
 
-export type DirectorySelectionResult =
-    | {
-        cancelled: false;
-        path: string;
-    }
-    | {
-        cancelled: true;
-        path: null;
-    };
+import {
+    DirectorySelectionResult,
+    DirectorySelectorError,
+    CANCELLATION_TOKEN
+} from "./directorySelector/types.js";
 
-export class DirectorySelectorError extends Error {
-    constructor(
-        message: string,
-        public readonly status = 500
-    ) {
-        super(message);
-        this.name = "DirectorySelectorError";
-    }
-}
+import {
+    getErrorCode,
+    getErrorMessage,
+    removeTrailingNewline,
+    runSystemCommandAndCaptureOutput
+} from "./directorySelector/systemCommandRunner.js";
 
-const cancellationToken = "__DIRECTORY_SELECTION_CANCELLED__";
-
-type CommandError = NodeJS.ErrnoException & {
-    stderr?: string;
-};
-
-function runSystemCommandAndCaptureOutput(
-    command: string,
-    args: string[]
-): Promise<string> {
-    return new Promise((resolve, reject) => {
-        execFile(
-            command,
-            args,
-            {
-                encoding: "utf8",
-                windowsHide: true,
-                maxBuffer: 1024 * 1024
-            },
-            (error, stdout, stderr) => {
-                if (error) {
-                    const commandError = error as CommandError;
-                    commandError.stderr = stderr;
-                    reject(commandError);
-                    return;
-                }
-
-                resolve(stdout);
-            }
-        );
-    });
-}
-
-function removeTrailingNewline(value: string): string {
-    return value.replace(/(?:\r\n|\n|\r)$/, "");
-}
-
-function getErrorCode(error: unknown): string | number | undefined {
-    if (
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error
-    ) {
-        return (error as { code?: string | number }).code;
-    }
-
-    return undefined;
-}
-
-function getErrorMessage(error: unknown): string {
-    return error instanceof Error
-        ? error.message
-        : "Unknown operating-system error.";
-}
+const cancellationToken = CANCELLATION_TOKEN;
 
 /**
  * Opens the native Windows folder-selection dialog.
