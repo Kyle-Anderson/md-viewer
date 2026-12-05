@@ -1,7 +1,9 @@
 
 import type {
+  DirectorySelectionResult,
   MarkdownDocument,
-  WorkspaceListing
+  WorkspaceListing,
+  WorkspaceInfo
 } from "../types";
 
 interface ApiErrorPayload {
@@ -71,7 +73,25 @@ export function createWorkspaceApi() {
           })
         }
       );
-    }
+    },
+    getWorkspace(): Promise<WorkspaceInfo> {
+      return request("/api/workspace");
+    },
+
+    selectDirectory(): Promise<DirectorySelectionResult> {
+      return request("/api/select-directory", {
+        method: "POST"
+      });
+    },
+
+    activateWorkspace(directoryPath: string): Promise<WorkspaceInfo> {
+      return request("/api/workspace/activate", {
+        method: "POST",
+        body: JSON.stringify({
+          path: directoryPath
+        })
+      });
+    },
   };
 }
 
