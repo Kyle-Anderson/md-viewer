@@ -27,31 +27,6 @@
   --shadow: 0 8px 24px rgba(140,149,159,.2);
 }
 
-:root[data-color-mode="dark"] {
-  color-scheme: dark;
-
-  --canvas-default: #0d1117;
-  --canvas-subtle: #161b22;
-  --canvas-inset: #010409;
-
-  --border-default: #30363d;
-  --border-muted: #21262d;
-
-  --fg-default: #e6edf3;
-  --fg-muted: #9198a1;
-  --fg-subtle: #6e7681;
-
-  --accent-fg: #4493f8;
-  --accent-subtle: #0c2d6b;
-
-  --success-fg: #3fb950;
-
-  --button-bg: #21262d;
-  --button-hover: #30363d;
-
-  --shadow: 0 8px 24px rgba(0,0,0,.45);
-}
-
 * {
   box-sizing: border-box;
 }
