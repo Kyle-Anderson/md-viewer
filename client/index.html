@@ -22,7 +22,9 @@
           </span>
 
           <button id="theme-toggle" class="icon-button"
-            type="button" aria-label="Toggle theme">
+            type="button"
+            aria-label="Appearance settings"
+            title="Appearance settings">
             <span>◐</span>
           </button>
         </div>
@@ -160,6 +162,153 @@
         </div>
       </form>
     </dialog>
+
+    <dialog id="theme-dialog" class="theme-dialog"
+      aria-labelledby="theme-dialog-title">
+
+      <div class="theme-dialog-content">
+        <div class="theme-dialog-header">
+          <div>
+            <h2 id="theme-dialog-title">Appearance settings</h2>
+            <p>Customize the workspace appearance and colors.</p>
+          </div>
+
+          <button
+            type="button"
+            id="theme-dialog-close"
+            class="icon-button"
+            aria-label="Close appearance settings"
+          >×</button>
+        </div>
+
+        <section class="theme-section">
+          <h3>Appearance</h3>
+          <p class="theme-description">
+            Choose how the application determines light or dark mode.
+          </p>
+
+          <div class="appearance-options">
+            <label class="appearance-option">
+              <input type="radio" name="appearance" value="system">
+              <span>System</span>
+            </label>
+
+            <label class="appearance-option">
+              <input type="radio" name="appearance" value="light">
+              <span>Light</span>
+            </label>
+
+            <label class="appearance-option">
+              <input type="radio" name="appearance" value="dark">
+              <span>Dark</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="theme-section">
+          <h3>Color palette</h3>
+          <p class="theme-description">
+            Choose a color scheme for the workspace.
+          </p>
+
+          <div class="palette-options">
+
+            <label class="palette-option">
+              <input type="radio" name="palette" value="default">
+              <span class="palette-swatches default-swatches">
+                <i></i><i></i><i></i>
+              </span>
+              <span class="palette-details">
+                <strong>Default</strong>
+                <small>Neutral workspace colors</small>
+              </span>
+            </label>
+
+            <label class="palette-option">
+              <input type="radio" name="palette" value="accessible">
+              <span class="palette-swatches accessible-swatches">
+                <i></i><i></i><i></i><i></i>
+              </span>
+              <span class="palette-details">
+                <strong>Color-vision accessible</strong>
+                <small>Distinct blue, orange, teal and purple cues</small>
+              </span>
+            </label>
+
+            <label class="palette-option">
+              <input type="radio" name="palette" value="maroon">
+              <span class="palette-swatches maroon-swatches">
+                <i></i><i></i><i></i>
+              </span>
+              <span class="palette-details">
+                <strong>Maroon</strong>
+                <small>Warm cream and burgundy</small>
+              </span>
+            </label>
+
+            <label class="palette-option">
+              <input type="radio" name="palette" value="navy">
+              <span class="palette-swatches navy-swatches">
+                <i></i><i></i><i></i>
+              </span>
+              <span class="palette-details">
+                <strong>Navy</strong>
+                <small>Cool blue and grey</small>
+              </span>
+            </label>
+
+            <label class="palette-option">
+              <input type="radio" name="palette" value="sage">
+              <span class="palette-swatches sage-swatches">
+                <i></i><i></i><i></i>
+              </span>
+              <span class="palette-details">
+                <strong>Sage Green</strong>
+                <small>Soft natural greens</small>
+              </span>
+            </label>
+
+            <label class="palette-option">
+              <input type="radio" name="palette" value="slate">
+              <span class="palette-swatches slate-swatches">
+                <i></i><i></i><i></i>
+              </span>
+              <span class="palette-details">
+                <strong>Slate</strong>
+                <small>Neutral blue-grey</small>
+              </span>
+            </label>
+
+            <label class="palette-option">
+              <input type="radio" name="palette" value="sepia">
+              <span class="palette-swatches sepia-swatches">
+                <i></i><i></i><i></i>
+              </span>
+              <span class="palette-details">
+                <strong>Sepia</strong>
+                <small>Warm parchment and brown</small>
+              </span>
+            </label>
+
+          </div>
+        </section>
+
+        <div class="theme-dialog-footer">
+          <button
+            type="button"
+            id="theme-reset"
+            class="toolbar-button"
+          >Reset defaults</button>
+
+          <button
+            type="button"
+            id="theme-dialog-done"
+            class="primary-button"
+          >Done</button>
+        </div>
+      </div>
+    </dialog>
+
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>

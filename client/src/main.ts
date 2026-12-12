@@ -385,11 +385,6 @@ requiredElement("#welcome-new-file").addEventListener(
   showNewFileDialog
 );
 
-requiredElement("#theme-toggle").addEventListener(
-  "click",
-  () => theme.toggle()
-);
-
 requiredElement("#create-file-confirm").addEventListener(
   "click",
   event => {
@@ -402,6 +397,94 @@ requiredElement("#create-file-cancel").addEventListener(
   "click",
   hideNewFileDialog
 );
+
+// Theme funcitonality/listeners
+// Appearance settings dialog
+const themeDialog = requiredElement<HTMLDialogElement>(
+  "#theme-dialog"
+);
+
+function updateThemeControls(): void {
+  const preferences = theme.getPreferences();
+
+  const appearanceInput = document.querySelector<HTMLInputElement>(
+    `input[name="appearance"][value="${preferences.appearance}"]`
+  );
+
+  const paletteInput = document.querySelector<HTMLInputElement>(
+    `input[name="palette"][value="${preferences.palette}"]`
+  );
+
+  if (appearanceInput) appearanceInput.checked = true;
+  if (paletteInput) paletteInput.checked = true;
+}
+
+function openThemeDialog(): void {
+  updateThemeControls();
+  themeDialog.showModal();
+}
+
+function closeThemeDialog(): void {
+  themeDialog.close();
+}
+
+requiredElement("#theme-toggle").addEventListener(
+  "click",
+  openThemeDialog
+);
+
+requiredElement("#theme-dialog-close").addEventListener(
+  "click",
+  closeThemeDialog
+);
+
+requiredElement("#theme-dialog-done").addEventListener(
+  "click",
+  closeThemeDialog
+);
+
+requiredElement("#theme-reset").addEventListener(
+  "click",
+  () => {
+    theme.setAppearance("system");
+    theme.setPalette("default");
+    updateThemeControls();
+  }
+);
+
+// Apply appearance changes immediately.
+document.querySelectorAll<HTMLInputElement>(
+  'input[name="appearance"]'
+).forEach(input => {
+  input.addEventListener("change", () => {
+    if (input.checked) {
+      theme.setAppearance(
+        input.value as "system" | "light" | "dark"
+      );
+    }
+  });
+});
+
+// Apply palette changes immediately.
+document.querySelectorAll<HTMLInputElement>(
+  'input[name="palette"]'
+).forEach(input => {
+  input.addEventListener("change", () => {
+    if (input.checked) {
+      theme.setPalette(
+        input.value as
+          | "default"
+          | "accessible"
+          | "maroon"
+          | "navy"
+          | "sage"
+          | "slate"
+          | "sepia"
+      );
+    }
+  });
+});
+
 
 // Keyboard shortcuts
 document.addEventListener("keydown", event => {
